@@ -319,14 +319,38 @@ function VisibilityResults({ v, name }: { v: VisibilityData; name: string }) {
                   ? `Not answered (${a.error}).`
                   : a.mentioned
                     ? a.recommended ? "Recommended." : "Named, but not recommended."
-                    : a.others.length ? `Named instead: ${a.others.slice(0, 5).join(", ")}${a.others.length > 5 ? "…" : ""}` : "Not named. No specific businesses recommended."}
+                    : a.others.length ? "Not named." : "Not named. No specific businesses recommended."}
                 <span className="sr-only">{a.error ? "" : a.mentioned ? " (named)" : " (not named)"}</span>
               </span>
+              {!a.error && a.others.length > 0 && <OthersNamed others={a.others} instead={!a.mentioned} />}
             </span>
           </li>
         ))}
       </ul>
     </div>
+  );
+}
+
+/** The other businesses an answer named, up to five, folded away until opened. */
+function OthersNamed({ others, instead }: { others: string[]; instead: boolean }) {
+  const top = others.slice(0, 5);
+  const label = instead ? "named instead" : "also named";
+  return (
+    <details className="group/others mt-1.5">
+      <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-input text-xs font-semibold text-accent hover:underline [&::-webkit-details-marker]:hidden">
+        {others.length} {others.length === 1 ? "business" : "businesses"} {label}
+        <span aria-hidden className="transition-transform group-open/others:rotate-180">⌄</span>
+      </summary>
+      <ol className="mt-2 space-y-1 border-l-2 border-line pl-3 text-ink">
+        {top.map((o, j) => (
+          <li key={j} className="flex gap-2">
+            <span className="w-4 shrink-0 text-right tabular-nums text-ink-soft">{j + 1}.</span>
+            <span className="min-w-0 break-words">{o}</span>
+          </li>
+        ))}
+      </ol>
+      {others.length > 5 && <p className="mt-1 pl-3 text-xs text-ink-soft">and {others.length - 5} more</p>}
+    </details>
   );
 }
 

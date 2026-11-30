@@ -309,7 +309,7 @@ function Visibility({ audit }: { audit: AuditRecord }) {
         {v.answers.map((a, i) => {
           const [fill, ink] = a.error ? STATUS_FILL.unable : a.mentioned ? STATUS_FILL.pass : STATUS_FILL.fail;
           return (
-            <View key={i} wrap={false} style={{ flexDirection: "row", gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderTopWidth: i ? 0.5 : 0, borderTopColor: C.rule }}>
+            <View key={i} wrap={false} style={{ flexDirection: "row", alignItems: "center", gap: 8, paddingHorizontal: 12, paddingVertical: 6, borderTopWidth: i ? 0.5 : 0, borderTopColor: C.rule }}>
               <Text style={[s.chip, { backgroundColor: fill, color: ink, width: 62, textAlign: "center" }]}>{a.error ? "No answer" : a.mentioned ? "Named" : "Not named"}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={{ fontWeight: 600 }}>&ldquo;{a.prompt}&rdquo;</Text>
