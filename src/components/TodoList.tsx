@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { relPathOrUrl } from "@/lib/format";
+import { pageLabel } from "@/lib/fixText";
 import { applyLayout, buildTodo, visibleTodo, withGlossary, type TodoItem, type TodoLayout } from "@/lib/todo";
 import type { CheckResult } from "@/lib/schemas/check";
 
@@ -13,11 +13,14 @@ import type { CheckResult } from "@/lib/schemas/check";
  */
 export function TodoSection({
   auditId,
+  site,
   results,
   layout,
   onLayoutSaved,
 }: {
   auditId: string;
+  /** The audited site, so its own pages show as short paths. */
+  site?: string;
   results: CheckResult[];
   layout: TodoLayout | null;
   onLayoutSaved: (layout: TodoLayout | null) => void;
@@ -61,7 +64,7 @@ export function TodoSection({
         />
       ) : (
         <>
-          <TodoList items={shown} />
+          <TodoList items={shown} site={site} />
           {hiddenCount > 0 && (
             <p className="mt-4 text-sm text-ink-soft">
               {hiddenCount} tip{hiddenCount === 1 ? " is" : "s are"} hidden from this report and the PDF.{" "}
@@ -76,7 +79,7 @@ export function TodoSection({
   );
 }
 
-export function TodoList({ items }: { items: TodoItem[] }) {
+export function TodoList({ items, site }: { items: TodoItem[]; site?: string }) {
   if (!items.length) {
     return (
       <p className="rounded-card border border-line bg-card p-6 text-ink-soft">
@@ -87,7 +90,7 @@ export function TodoList({ items }: { items: TodoItem[] }) {
   return (
     <ol className="space-y-3">
       {items.map((item, i) => (
-        <TodoCard key={item.checkId} item={item} n={i + 1} />
+        <TodoCard key={item.checkId} item={item} n={i + 1} site={site} />
       ))}
     </ol>
   );
@@ -316,7 +319,7 @@ function Arrow({ up = false }: { up?: boolean }) {
   );
 }
 
-function TodoCard({ item, n }: { item: TodoItem; n: number }) {
+function TodoCard({ item, n, site }: { item: TodoItem; n: number; site?: string }) {
   return (
     <li className="rounded-card border border-line bg-card p-4 sm:p-5 break-inside-avoid">
       <div className="flex gap-4">
@@ -343,7 +346,7 @@ function TodoCard({ item, n }: { item: TodoItem; n: number }) {
                 <span key={p}>
                   {i > 0 && ", "}
                   <a href={p} target="_blank" rel="noopener noreferrer" title={p} className="inline-block max-w-full truncate whitespace-nowrap align-bottom underline decoration-line underline-offset-2 hover:text-accent sm:max-w-[28rem]">
-                    {relPathOrUrl(p)}
+                    {pageLabel(p, site)}
                   </a>
                 </span>
               ))}

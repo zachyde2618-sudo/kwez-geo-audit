@@ -7,6 +7,7 @@ import type { AuditRecord } from "@/lib/schemas/audit";
 import type { VisibilityData } from "@/lib/visibility/run";
 import { BAND_SUMMARY, formatScoreLine } from "@/lib/scoring";
 import { buildTodo, visibleTodo, type TodoLayout } from "@/lib/todo";
+import { fixContextOf, tidyResults } from "@/lib/fixText";
 import { AuditActions } from "./AuditActions";
 import { EyeLoader } from "./Brand";
 import { CategoryBars } from "./CategoryBars";
@@ -96,7 +97,9 @@ function Ended({ audit }: { audit: AuditRecord }) {
   );
 }
 
-function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean }) {
+function Results({ audit: saved, favourite }: { audit: AuditRecord; favourite: boolean }) {
+  // Older audits get the same client-ready fix text and page lists as new ones.
+  const audit = useMemo(() => ({ ...saved, results: tidyResults(saved.results, fixContextOf(saved.input)) }), [saved]);
   const s = audit.score!;
   const [todoLayout, setTodoLayout] = useState<TodoLayout | null>(audit.todoLayout ?? null);
   const todoCount = useMemo(() => visibleTodo(buildTodo(audit.results, todoLayout)).length, [audit.results, todoLayout]);
@@ -184,7 +187,7 @@ function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean 
         </div>
       </section>
 
-      <TodoSection auditId={audit.id} results={audit.results} layout={todoLayout} onLayoutSaved={setTodoLayout} />
+      <TodoSection auditId={audit.id} site={audit.input.url} results={audit.results} layout={todoLayout} onLayoutSaved={setTodoLayout} />
 
       <section id="visibility" aria-labelledby="visibility-title" className="scroll-mt-4">
         <div className="mb-5">

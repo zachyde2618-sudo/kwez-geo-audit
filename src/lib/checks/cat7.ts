@@ -27,7 +27,7 @@ const c72auto: CheckImpl = (ctx) => {
     status: "fail",
     evidence,
     issue: found.length ? `Only ${found.length} statistic(s) appear across your pages.` : "Your pages contain no statistics.",
-    requiredChange: "Add relevant statistics with context, e.g. \"Most three-bedroom rewires we did in 2026 took 5–7 days\", and explain what they mean for the customer.",
+    requiredChange: "Add relevant statistics with context{{, e.g. how many people you helped with {service} in {year} and the typical cost or timescale}}, and explain what they mean for the customer.",
   };
 };
 
@@ -48,7 +48,7 @@ const c76: CheckImpl = (ctx) => {
       status: "fail",
       evidence: [scope, ev.note("Original data (check 7.1)", "none found")],
       issue: "You don't publish original data, so there's nothing new for AI to pick up each year.",
-      requiredChange: "Publish new original data at least once a year, such as an annual summary of prices, timings or trends from your own jobs.",
+      requiredChange: "Publish new original data at least once a year, such as an annual summary of prices, timings or trends from your own work.",
       method: "llm",
     };
   }

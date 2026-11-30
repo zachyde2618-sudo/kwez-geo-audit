@@ -1,5 +1,6 @@
 import { hasKey } from "@/config";
 import { CheckResult, MAX_SNIPPET_CHARS, type Evidence } from "@/lib/schemas/check";
+import { cleanPages, fixContextOf, tidyFix, type FixContext } from "@/lib/fixText";
 import { CHECKS, type CheckMeta } from "./catalogue";
 import { cat1 } from "./cat1";
 import { cat2 } from "./cat2";
@@ -49,8 +50,10 @@ const clip = (s: string) => (s.length > MAX_SNIPPET_CHARS ? s.slice(0, MAX_SNIPP
  *  - Partial only where the checklist allows it
  *  - Pass ⇒ issue and requiredChange are empty
  *  - snippets are clipped to 300 characters
+ *  - the fix reads as written for this client (examples from their services and town, no
+ *    repeated sentences) and its pages skip listing pages and redirect links (`fixText.ts`)
  */
-export function finaliseResult(meta: CheckMeta, raw: RawCheckResult): CheckResult {
+export function finaliseResult(meta: CheckMeta, raw: RawCheckResult, fixCtx: FixContext = {}): CheckResult {
   let status = raw.status;
   let issue = raw.issue ?? "";
   let requiredChange = raw.requiredChange ?? "";
@@ -76,11 +79,11 @@ export function finaliseResult(meta: CheckMeta, raw: RawCheckResult): CheckResul
     status,
     evidence,
     issue,
-    requiredChange,
+    requiredChange: tidyFix(requiredChange, fixCtx),
     effort: raw.effort ?? meta.effort,
     impact: raw.impact ?? meta.impact,
     method: raw.method ?? meta.method,
-    pages: raw.pages ?? [],
+    pages: cleanPages(raw.pages ?? []),
     notes,
   });
 }
@@ -106,7 +109,7 @@ export async function runCheck(meta: CheckMeta, ctx: CheckContext): Promise<Chec
     });
   }
   try {
-    return finaliseResult(meta, await impl(ctx));
+    return finaliseResult(meta, await impl(ctx), fixContextOf(ctx.input));
   } catch (err) {
     if (ctx.signal.aborted) throw err;
     const msg = err instanceof Error ? err.message : String(err);

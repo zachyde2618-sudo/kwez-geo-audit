@@ -1,7 +1,8 @@
 import path from "node:path";
 import { Circle, Document, Font, Page, Path, StyleSheet, Svg, Text, View, renderToBuffer } from "@react-pdf/renderer";
 import { CATEGORIES, CHECK_BY_ID } from "@/lib/checks/catalogue";
-import { auditedOn, relPathOrUrl } from "@/lib/format";
+import { auditedOn } from "@/lib/format";
+import { fixContextOf, pageLabel, tidyResults } from "@/lib/fixText";
 import { bandColour } from "@/lib/gauge";
 import type { AuditRecord } from "@/lib/schemas/audit";
 import { STATUS_LABEL, type CheckResult, type CheckStatus } from "@/lib/schemas/check";
@@ -208,7 +209,7 @@ function Summary({ audit }: { audit: AuditRecord }) {
   );
 }
 
-function Todo({ items, custom }: { items: TodoItem[]; custom: boolean }) {
+function Todo({ items, custom, site }: { items: TodoItem[]; custom: boolean; site?: string }) {
   return (
     <View>
       <Text style={s.h2}>Recommended fixes</Text>
@@ -218,13 +219,13 @@ function Todo({ items, custom }: { items: TodoItem[]; custom: boolean }) {
           : "Nothing to fix among the checks that could be assessed."}
       </Text>
       {items.map((item, i) => (
-        <TodoCard key={item.checkId} item={item} n={i + 1} />
+        <TodoCard key={item.checkId} item={item} n={i + 1} site={site} />
       ))}
     </View>
   );
 }
 
-function TodoCard({ item, n }: { item: TodoItem; n: number }) {
+function TodoCard({ item, n, site }: { item: TodoItem; n: number; site?: string }) {
   return (
     <View wrap={false} style={[s.card, { flexDirection: "row", gap: 10, marginBottom: 7 }]}>
       <Text style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.paper, textAlign: "center", fontSize: 8, fontWeight: 600, color: C.muted, paddingTop: 3.5 }}>{n}</Text>
@@ -244,7 +245,7 @@ function TodoCard({ item, n }: { item: TodoItem; n: number }) {
         {item.pages.length > 0 && (
           <Text style={{ fontSize: 7.5, color: C.muted, marginTop: 3 }}>
             <Text style={{ fontWeight: 600, color: C.navy }}>Pages: </Text>
-            {breakable(item.pages.slice(0, 5).map(relPathOrUrl).join(", "))}
+            {breakable(item.pages.slice(0, 5).map((p) => pageLabel(p, site)).join(", "))}
             {item.pages.length > 5 ? ` and ${item.pages.length - 5} more` : ""}
           </Text>
         )}
@@ -390,7 +391,9 @@ function Disclaimer() {
   );
 }
 
-export function ReportDocument({ audit }: { audit: AuditRecord }) {
+export function ReportDocument({ audit: saved }: { audit: AuditRecord }) {
+  // Older audits get the same client-ready fix text and page lists as new ones.
+  const audit = { ...saved, results: tidyResults(saved.results, fixContextOf(saved.input)) };
   const name = audit.input.companyName || audit.domain;
   const todo = visibleTodo(buildTodo(audit.results, audit.todoLayout));
   const custom = !!audit.todoLayout;
@@ -404,7 +407,7 @@ export function ReportDocument({ audit }: { audit: AuditRecord }) {
       </Page>
       <Page size="A4" style={s.page}>
         <View style={s.body}>
-          <Todo items={todo} custom={custom} />
+          <Todo items={todo} custom={custom} site={audit.input.url} />
           <View style={s.section}>
             <Visibility audit={audit} />
           </View>

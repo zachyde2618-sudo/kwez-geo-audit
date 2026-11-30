@@ -42,6 +42,9 @@ export function classifyRole(url: string, title = "", h1 = ""): PageRole {
   const p = path;
   const t = `${title} ${h1}`.toLowerCase();
   if (/faq|frequently-asked|\/questions|help-centre|help-center/.test(p) || /frequently asked|\bfaqs?\b/.test(t)) return "faq";
+  // WordPress-style tag, author and archive pages only list other pages: treat them like a blog
+  // index, so they take few of the crawl's slots.
+  if (/\/(tags?|authors?|archives?|labels?)\/[^/]+$/.test(p) || /\/page\/\d+$/.test(p)) return "blog";
   if (/\/(blogs?|news|insights|articles|journal|updates)(\/|$)/.test(p)) {
     const i = segs.findIndex((s) => /^(blogs?|news|insights|articles|journal|updates)$/.test(s));
     // Shopify: /blogs/<blog-name>/<article> (the blog's own name is part of the index address)

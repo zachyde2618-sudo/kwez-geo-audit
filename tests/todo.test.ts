@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHECKS } from "@/lib/checks/catalogue";
 import type { CheckResult, CheckStatus } from "@/lib/schemas/check";
-import { GLOSSARY, buildTodo, parseTodoLayout, priorityOf, visibleTodo } from "@/lib/todo";
+import { GLOSSARY, TECHNICAL_ORDER, buildTodo, parseTodoLayout, priorityOf, visibleTodo } from "@/lib/todo";
 
 function make(statuses: Record<string, CheckStatus>): CheckResult[] {
   return CHECKS.map((c) => ({
@@ -33,20 +33,28 @@ describe("buildTodo", () => {
     expect(todo.map((t) => t.checkId).sort()).toEqual(["1.6", "1.7", "9.1"]);
   });
 
-  it("is one list: technical fixes first, then by priority", () => {
-    // 1.6: Quick win, High, w3, cat 15 → 135.  5.3: Quick win, High, w3, cat 10 → 90.
-    // 2.9: Quick win, Medium, w2, cat 10 → 40.  2.1 is Major, 5.1 Moderate.
-    const todo = buildTodo(make({ "2.9": "fail", "5.3": "fail", "1.6": "fail", "2.1": "fail", "5.1": "fail" }));
-    const technical = todo.filter((t) => t.tag === "Kwez can fix this");
-    expect(todo.slice(0, technical.length)).toEqual(technical);
-    for (const part of [technical, todo.filter((t) => t.tag !== "Kwez can fix this")]) {
-      for (let i = 1; i < part.length; i++) expect(part[i - 1].priority).toBeGreaterThanOrEqual(part[i].priority);
-    }
+  it("is one list: the most technical fixes first, in TECHNICAL_ORDER, then the rest by priority", () => {
+    const todo = buildTodo(make({ "2.9": "fail", "5.3": "fail", "1.6": "fail", "2.1": "fail", "5.1": "fail", "3.1": "fail", "9.1": "fail" }));
+    const ids = todo.map((t) => t.checkId);
+    // 5.3, 5.1, 1.6 and 2.9 are in TECHNICAL_ORDER; then Kwez work (9.1, 2.1) by priority, then the rest.
+    expect(ids.slice(0, 4)).toEqual(["5.3", "5.1", "1.6", "2.9"]);
+    const rest = todo.slice(4);
+    const kwez = rest.filter((t) => t.tag === "Kwez can fix this");
+    expect(rest.slice(0, kwez.length)).toEqual(kwez);
+    for (let i = 1; i < kwez.length; i++) expect(kwez[i - 1].priority).toBeGreaterThanOrEqual(kwez[i].priority);
+    expect(ids[ids.length - 1]).toBe("3.1");
     expect("group" in todo[0]).toBe(false);
   });
 
-  it("puts every technical fix before any DIY tweak", () => {
-    const ids = ["1.6", "1.7", "2.8", "2.9", "2.10", "3.1", "4.1", "5.1", "5.3", "6.1", "7.1", "8.1"];
+  it("leads with the most technical fixes Zac named: lazy-loading/defer, Person sameAs, Organization schema, FAQPage, scripts, crawlability, dateModified", () => {
+    const ids = ["9.13", "3.5", "6.1", "6.7", "9.3", "1.4", "9.9", "2.2", "2.10", "4.3", "7.1", "2.12", "8.2"];
+    const todo = buildTodo(make(Object.fromEntries(ids.map((id) => [id, "fail"]))));
+    expect(todo.slice(0, 7).map((t) => t.checkId)).toEqual(["2.12", "6.7", "6.1", "2.2", "2.10", "1.4", "8.2"]);
+    expect(TECHNICAL_ORDER).toContain("2.11");
+  });
+
+  it("puts every technical fix before any DIY tweak outside the technical list", () => {
+    const ids = ["1.6", "1.7", "2.8", "2.10", "3.1", "4.1", "5.1", "5.3", "6.1", "7.1", "8.1"];
     const todo = buildTodo(make(Object.fromEntries(ids.map((id) => [id, "fail"]))));
     const tags = todo.map((t) => t.tag);
     expect(tags.slice(tags.indexOf("DIY tweak"))).not.toContain("Kwez can fix this");

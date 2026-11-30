@@ -1,5 +1,6 @@
 import { config } from "@/config";
 import { CATEGORY_BY_ID, CHECK_BY_ID } from "@/lib/checks/catalogue";
+import { cleanPages, tidyFix, type FixContext } from "@/lib/fixText";
 import type { CheckResult, Effort, Impact } from "@/lib/schemas/check";
 
 export interface GlossaryEntry {
@@ -80,7 +81,38 @@ export function priorityOf(impact: Impact, checkWeight: number, categoryWeight: 
   return (config.priority.impact[impact] * checkWeight * categoryWeight) / config.priority.effort[effort];
 }
 
-export function buildTodo(results: CheckResult[], layout?: TodoLayout | null): TodoItem[] {
+/**
+ * The most technical fixes (code, markup and server work), most technical first. They lead the
+ * list because they're the specialist work Kwez does; everything else follows.
+ */
+export const TECHNICAL_ORDER = [
+  "2.12", // defer, fetchpriority, lazy-loading
+  "2.11", // lazy-loading
+  "1.5", // server-side rendering
+  "5.3", // schema errors and sameAs
+  "6.7", // Person schema: worksFor and sameAs
+  "6.1", // Organization and Person schema
+  "5.1", // schema markup
+  "5.2", // schema types
+  "2.2", // FAQ page with FAQPage schema
+  "1.6", // crawler blocks
+  "1.7", // AI crawler rules in robots.txt
+  "1.1", // Googlebot access, noindex
+  "2.10", // removing scripts
+  "2.5", // file sizes
+  "2.6", // heavy HTML
+  "2.7", // FAQ page size
+  "2.9", // WebP / AVIF images
+  "1.4", // crawlable key facts
+  "8.2", // dateModified and refreshing pages
+];
+const TECH_RANK = new Map(TECHNICAL_ORDER.map((id, i) => [id, i]));
+
+/**
+ * Build the to-do list. `ctx` (the client's site, services and town) personalises old audits'
+ * fix text the same way new audits are written; new results are already tidy.
+ */
+export function buildTodo(results: CheckResult[], layout?: TodoLayout | null, ctx: FixContext = {}): TodoItem[] {
   const items: TodoItem[] = [];
   for (const r of results) {
     if (r.status !== "fail" && r.status !== "partial") continue;
@@ -92,8 +124,8 @@ export function buildTodo(results: CheckResult[], layout?: TodoLayout | null): T
       categoryId: meta.categoryId,
       title: meta.todoTitle,
       why: meta.why,
-      change: r.requiredChange || r.issue,
-      pages: [...new Set(r.pages)],
+      change: tidyFix(r.requiredChange || r.issue, ctx),
+      pages: cleanPages(r.pages),
       status: r.status,
       impact: r.impact,
       effort: r.effort,
@@ -103,10 +135,11 @@ export function buildTodo(results: CheckResult[], layout?: TodoLayout | null): T
       hidden: false,
     });
   }
-  // One list: the technical fixes (the specialist work) first, then by priority. Priority already
-  // divides by effort, so quick wins rise within each half.
-  const technical = (t: TodoItem) => (t.tag === "Kwez can fix this" ? 0 : 1);
-  items.sort((a, b) => technical(a) - technical(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
+  // One list: the most technical fixes first (in TECHNICAL_ORDER), then the other fixes Kwez
+  // does, then the rest, each by priority. Priority already divides by effort, so quick wins rise.
+  const tier = (t: TodoItem) => (TECH_RANK.has(t.checkId) ? 0 : t.tag === "Kwez can fix this" ? 1 : 2);
+  const techRank = (t: TodoItem) => TECH_RANK.get(t.checkId) ?? 0;
+  items.sort((a, b) => tier(a) - tier(b) || techRank(a) - techRank(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
 
   const arranged = layout ? applyLayout(items, layout) : items;
   return withGlossary(arranged);

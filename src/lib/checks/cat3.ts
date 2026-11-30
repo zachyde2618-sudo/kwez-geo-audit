@@ -34,7 +34,7 @@ const c34auto: CheckImpl = (ctx) => {
     status: "fail",
     evidence,
     issue: `Only ${qs.length} of ${secs.length} headings are phrased as questions, so fewer of your sections match the way people ask AI.`,
-    requiredChange: "Rephrase content headings as the questions customers ask, e.g. \"How long does an EV charger installation take?\" instead of \"Installation\". Aim for at least one in five.",
+    requiredChange: "Rephrase content headings as the questions customers ask{{, e.g. \"How much does {service} cost?\" instead of \"Prices\"}}. Aim for at least one in five.",
     pages: [...new Set(labels.map(({ p }) => p.finalUrl))].slice(0, 10),
   };
 };

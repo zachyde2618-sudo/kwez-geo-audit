@@ -43,10 +43,10 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
       id: "1.2",
       label: "Plain statement of what, who for and where",
       rubric:
-        "Do the pages state plainly, in short explicit sentences, what the business does, who it serves and where it operates (e.g. \"We are domestic electricians serving homeowners across Leeds\")? Pass: all three stated explicitly somewhere prominent (homepage or About). Partial: one or two of the three stated plainly, or only implied. Fail: none stated plainly. Quote the clearest statement(s).",
+        "Do the pages state plainly, in short explicit sentences, what the business does, who it serves and where it operates? Pass: all three stated explicitly somewhere prominent (homepage or About). Partial: one or two of the three stated plainly, or only implied. Fail: none stated plainly. Quote the clearest statement(s).",
       mode: "best",
       notApplicable: { status: "unable", issue: "Not checked: the reviewed pages had no descriptive text about the business." },
-      fix: "On your homepage and About page, add one plain sentence that says what you do, who it's for and where, e.g. \"We're NICEIC-registered electricians fixing and installing home electrics across Leeds and West Yorkshire.\"",
+      fix: "On your homepage and About page, add one plain sentence that says what you do, who it's for and where{{, e.g. \"We offer {services} to people in and around {town}\"}}.",
     }),
     C({
       id: "1.3",
@@ -88,10 +88,10 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
       id: "3.4",
       label: "Question-style headings",
       rubric:
-        "Look at the headings outline. Are headings phrased as the questions customers ask, where that is natural (e.g. \"How much does a rewire cost?\" rather than \"Pricing\")? Pass: many content headings are natural questions. Partial: a few are. Fail: almost none are, and labels like \"Our services\" are used where a question would fit. For Pass/Partial quote question headings; for Fail quote label headings that should be questions.",
+        "Look at the headings outline. Are headings phrased as the questions customers ask, where that is natural (e.g. \"How much does [service] cost?\" rather than \"Pricing\")? Pass: many content headings are natural questions. Partial: a few are. Fail: almost none are, and labels like \"Our services\" are used where a question would fit. For Pass/Partial quote question headings; for Fail quote label headings that should be questions.",
       mode: "best",
       notApplicable: { status: "unable", issue: "Not checked: the reviewed pages have no content headings." },
-      fix: "Rephrase content headings as the questions customers ask, e.g. \"How long does an EV charger installation take?\" instead of \"Installation\".",
+      fix: "Rephrase content headings as the questions customers ask{{, e.g. \"How much does {service} cost?\" instead of \"Prices\"}}.",
     }),
     C({
       id: "3.5",
@@ -144,7 +144,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
       id: "6.3",
       label: "Claims backed by evidence",
       rubric:
-        "Find claims of legitimacy, success or authority (e.g. \"award-winning\", \"accredited\", \"trusted by 500 clients\", \"Leeds' leading\", \"20 years' experience\", \"5-star rated\"). Is each backed on the page by verifiable detail: the award name and year, the accrediting body and registration number, named clients, a link to reviews, a date the business was founded? Pass: claims are backed. Partial: some are backed, some are bare. Fail: important claims are unsupported. Quote unsupported claims (Partial/Fail) or a well-backed claim (Pass). Answer not_applicable if the pages make no such claims.",
+        "Find claims of legitimacy, success or authority (e.g. \"award-winning\", \"accredited\", \"trusted by 500 clients\", \"the area's leading\", \"20 years' experience\", \"5-star rated\"). Is each backed on the page by verifiable detail: the award name and year, the accrediting body and registration number, named clients, a link to reviews, a date the business was founded? Pass: claims are backed. Partial: some are backed, some are bare. Fail: important claims are unsupported. Quote unsupported claims (Partial/Fail) or a well-backed claim (Pass). Answer not_applicable if the pages make no such claims.",
       mode: "worst",
       notApplicable: { status: "pass", issue: "" },
       fix: "Back every authority claim with checkable detail: name the award and year, give accreditation numbers with links to the register, name clients (with permission) and link to independent reviews.",
@@ -191,10 +191,10 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
       id: "7.1",
       label: "Original research",
       rubric:
-        "Does the site publish original research or data that an AI assistant would find useful to cite: surveys, analysis of the business's own jobs or customers, price indexes, benchmarks, studies? Content that only repeats public figures does not count. Pass: at least one substantial piece of original research. Partial: small original data points (e.g. \"we fitted 300 chargers last year\") but no real research. Fail: none. Quote the research or data.",
+        "Does the site publish original research or data that an AI assistant would find useful to cite: surveys, analysis of the business's own jobs or customers, price indexes, benchmarks, studies? Content that only repeats public figures does not count. Pass: at least one substantial piece of original research. Partial: small original data points (e.g. \"we helped 300 customers last year\") but no real research. Fail: none. Quote the research or data.",
       mode: "best",
       notApplicable: { status: "fail", issue: "The AI review found no original research or data on the reviewed pages." },
-      fix: "Publish one piece of original research a year from your own work, e.g. average job costs, times or common faults across your jobs, with the method and sample size.",
+      fix: "Publish one piece of original research a year from your own work{{, e.g. typical prices, timescales or results for {service} across your customers}}, with the method and sample size.",
     }),
     C({
       id: "7.2",
@@ -203,7 +203,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "Do the pages include specific, relevant industry or company statistics (percentages, counts, averages, prices) with context explaining what they mean? Pass: several relevant statistics with context. Partial: a few, or numbers without context. Fail: no meaningful statistics. Quote the statistics.",
       mode: "best",
       notApplicable: { status: "fail", issue: "The AI review found no statistics or figures on the reviewed pages." },
-      fix: "Add relevant statistics with context, e.g. \"Most three-bedroom rewires we did in 2026 took 5–7 days\", and explain what they mean for the customer.",
+      fix: "Add relevant statistics with context{{, e.g. how many people you helped with {service} in {year} and the typical cost or timescale}}, and explain what they mean for the customer.",
     }),
     C({
       id: "7.3",
@@ -212,7 +212,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "For the statistics and data on these pages: does each figure have a date or period, a sample size or basis, and a source (the business's own records count as a source if stated)? Pass: figures are dated and sourced. Partial: some are. Fail: figures are undated and unsourced. Quote figures lacking a date/source (Partial/Fail) or a well-sourced figure (Pass). Answer not_applicable if there are no statistics.",
       mode: "worst",
       notApplicable: { status: "fail", issue: "No statistics or data were found to assess, so there's nothing AI can attribute to you." },
-      fix: "Give every figure a date or period, the sample size and its source, e.g. \"(our 412 installations, Jan–Dec 2026)\".",
+      fix: "Give every figure a date or period, the sample size and its source, e.g. \"(from our own records: 412 customers, Jan–Dec {year})\".",
     }),
     C({
       id: "7.4",
@@ -221,7 +221,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "Is the data on these pages unique to this business (from its own jobs, customers, surveys or measurements), rather than figures copied from government, trade bodies or the press? Pass: at least some data is clearly the business's own. Partial: mostly third-party figures with a little of its own. Fail: all figures come from elsewhere. Quote the figures.",
       mode: "best",
       notApplicable: { status: "fail", issue: "No data was found on the reviewed pages, so there is nothing unique for AI to cite." },
-      fix: "Publish figures only you have: from your own jobs, quotes, customer surveys or measurements.",
+      fix: "Publish figures only you have: from your own records, bookings, customer surveys or measurements.",
     }),
     C({
       id: "7.5",
@@ -230,7 +230,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "Does the site offer information an AI assistant could not easily find elsewhere and would want to cite: original data, detailed local pricing, expert step-by-step guidance, unique case results? Pass: clear examples exist. Partial: useful but generic content. Fail: nothing distinctive. Quote the most citable content.",
       mode: "best",
       notApplicable: { status: "fail", issue: "The AI review found nothing distinctive enough for AI assistants to cite." },
-      fix: "Publish something only you can: real local price ranges, data from your jobs, or detailed expert guides answering specific customer questions.",
+      fix: "Publish something only you can: real local price ranges{{ for {service} in {town}}}, data from your own work, or detailed expert guides answering specific customer questions.",
     }),
 
     // ── FAQ ──────────────────────────────────────────────────────────────
@@ -241,7 +241,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "Are the FAQ questions written in the words customers would use when asking an AI assistant (plain, conversational, including the service and place), rather than internal jargon? Use the business context and example questions. Pass: questions use natural customer wording. Partial: a mix. Fail: mostly jargon or generic. Quote FAQ questions.",
       mode: "best",
       notApplicable: { status: "fail", issue: "There's no FAQ, so there are no questions written the way customers ask them for AI assistants to match (see check 2.2)." },
-      fix: "Rewrite FAQ questions in your customers' own words, including the service and the place, e.g. \"How much does it cost to rewire a house in Leeds?\"",
+      fix: "Rewrite FAQ questions in your customers' own words, including the service and the place{{, e.g. \"How much does {service} cost in {town}?\"}}",
     }),
     C({
       id: "2.4",
@@ -250,7 +250,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "Does the FAQ include the kind of full, conversational questions people actually ask AI assistants when choosing a provider (\"Who is the best … in [town]?\", \"How much does … cost?\", \"Is it worth …?\", \"How do I choose …?\"), rather than only housekeeping questions (\"How do I contact you?\", \"Where are you based?\")? Pass: several such questions. Partial: one or two. Fail: none. Quote the relevant questions; name missing question types in the finding.",
       mode: "best",
       notApplicable: { status: "fail", issue: "There's no FAQ, so none of the questions customers ask an AI (cost, timing, who's best, how to choose) are answered on the site (see check 2.2)." },
-      fix: "Add the questions people ask AI when choosing a provider: cost, how long it takes, how to choose, whether it's worth it, and \"best X in [town]\".",
+      fix: "Add the questions people ask AI when choosing a provider: cost, how long it takes, how to choose, whether it's worth it, and who's best locally{{, e.g. \"Where's the best place for {service} in {town}?\"}}",
     }),
     C({
       id: "4.2",
@@ -297,7 +297,7 @@ export const CRITERIA: Record<string, Criterion> = Object.fromEntries(
         "These are customer reviews from independent platforms. Do they give specific detail an AI could repeat (the service received, the place, timescales, the result, a named staff member) rather than generic praise (\"Great service, would recommend\")? Pass: most reviews are specific. Partial: some are. Fail: almost all are generic. Quote examples. Answer not_applicable if the sources contain no actual review text (only star ratings, review counts or page furniture).",
       mode: "best",
       notApplicable: { status: "unable", issue: "Not checked: no review text was available to assess." },
-      fix: "When you ask for reviews, prompt customers to mention the job, the town and the result, e.g. \"Could you mention what we did and how it went?\"",
+      fix: "When you ask for reviews, prompt customers to mention the service they had, the town and the result, e.g. \"Could you mention what we did and how it went?\"",
     }),
     C({
       id: "9.9",

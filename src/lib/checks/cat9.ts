@@ -290,19 +290,19 @@ function listedOn(ctx: CheckContext): string[] {
 
 /** Plain-English fixes, shown in the to-do list when a check fails. */
 const FIXES: Record<string, string> = {
-  "6.2": "Get your founders and key people published and listed: write or contribute articles for trade publications, speak at industry events, and make sure professional registrations and titles appear on their profiles and your site.",
+  "6.2": "Get your founders and key people published and listed: write or contribute articles for industry publications, speak at industry events, and make sure professional registrations and titles appear on their profiles and your site.",
   "9.1": "Get mentioned on reputable sites: local and trade press, industry associations and well-known directories. Pitch stories, join associations that list members, and keep a press page that links to the coverage.",
-  "9.2": "List the business in the main directories for your trade and area (and Companies House details where relevant), and pitch your news to local and trade publications.",
-  "9.3": "Earn links from respected sites in your field: supplier and partner pages, trade associations, local organisations and press coverage that link to your site.",
-  "9.4": "Get included in \"best of\" lists and comparisons: contact the authors of the lists that appear for your trade and area, and ask happy customers to nominate you for local awards.",
-  "9.6": "Collect reviews on independent platforms (Google, Trustpilot and the review sites for your trade): ask every happy customer, and link to your profiles from your site and emails.",
+  "9.2": "List the business in the main directories for your industry and area (and Companies House details where relevant), and pitch your news to local and industry publications.",
+  "9.3": "Earn links from respected sites in your field: supplier and partner pages, industry associations, local organisations and press coverage that link to your site.",
+  "9.4": "Get included in \"best of\" lists and comparisons: contact the authors of the lists that appear for your industry and area, and ask happy customers to nominate you for local awards.",
+  "9.6": "Collect reviews on independent platforms (Google, Trustpilot and the review sites for your industry): ask every happy customer, and link to your profiles from your site and emails.",
   "9.8": "Ask clients to reference your work on their own sites (case studies, partner pages, testimonials with their name and company), and link to those pages from your site.",
   "9.10": "Make it easy for AI assistants to recommend you: be listed on the sites they cite (check 9.13), collect independent reviews, get included in \"best of\" lists, and say plainly on your site what you do, for whom and where.",
   "9.11": "Get your business onto the sites AI assistants cite for your market (see check 9.13), and make sure your own pages answer the questions customers ask.",
   "9.12": "Close the gap with the businesses AI names instead of you: find out where they're listed, reviewed and written about, and get the same coverage.",
   "9.13": "Get listed, reviewed or written about on the sites AI assistants cite most for your market. Start with the ones named in this check.",
   "9.15": "Make sure other sites connect your people to the business: company pages on LinkedIn and directories, author bylines, speaker bios and Companies House should all name them with the company.",
-  "9.16": "Win and publicise recognition from others: awards, accreditations, trade body membership and press coverage, each with a page on the awarding site that names you.",
+  "9.16": "Win and publicise recognition from others: awards, accreditations, professional or industry body membership and press coverage, each with a page on the awarding site that names you.",
 };
 
 export const cat9: Record<string, CheckImpl> = Object.fromEntries(

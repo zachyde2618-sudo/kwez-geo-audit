@@ -245,7 +245,7 @@ const c213: CheckImpl = (ctx) => {
       status: "fail",
       evidence,
       issue: `${bad.length} of ${content.length} images have missing or unhelpful descriptions, so AI can't tell what they show.`,
-      requiredChange: 'Give every meaningful image a short, specific alt text (e.g. "Electrician fitting an EV charger in a Leeds driveway"), and use alt="" only for purely decorative images.',
+      requiredChange: 'Give every meaningful image a short, specific alt text that says what it shows (the service, the people and the place), and use alt="" only for purely decorative images.',
       pages: [...new Set(bad.map(({ p }) => p.finalUrl))],
     };
   }
