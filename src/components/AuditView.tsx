@@ -186,7 +186,7 @@ function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean 
       <section id="todo" aria-labelledby="todo-title" className="scroll-mt-4">
         <div className="mb-5">
           <h2 id="todo-title" className="text-2xl">Your to-do list</h2>
-          <p className="mt-2 text-sm text-ink-soft">{`${todo.length} fix${todo.length === 1 ? "" : "es"}, most valuable first. “Kwez can fix this” items are ones we can do for you.`}</p>
+          <p className="mt-2 text-sm text-ink-soft">{`${todo.length} fix${todo.length === 1 ? "" : "es"}, technical fixes first, then by value.`}</p>
         </div>
         <TodoList items={todo} />
       </section>

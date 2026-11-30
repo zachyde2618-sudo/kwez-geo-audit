@@ -55,6 +55,17 @@ describe("buildTodo", () => {
     expect(buildTodo(make({ "2.9": "fail" }))[0].tag).toBe("DIY tweak");
   });
 
+  it("puts the technical fixes first within each group", () => {
+    const ids = ["1.6", "1.7", "2.8", "2.9", "2.10", "3.1", "4.1", "5.1", "5.3", "6.1", "7.1", "8.1"];
+    const todo = buildTodo(make(Object.fromEntries(ids.map((id) => [id, "fail"]))));
+    for (const g of ["week", "month", "bigger"]) {
+      const tags = todo.filter((t) => t.group === g).map((t) => t.tag);
+      const firstDiy = tags.indexOf("DIY tweak");
+      if (firstDiy >= 0) expect(tags.slice(firstDiy)).not.toContain("Kwez can fix this");
+    }
+    expect(new Set(todo.map((t) => t.tag)).size).toBe(2);
+  });
+
   it("explains jargon such as schema markup only the first time it appears", () => {
     const todo = buildTodo(make({ "5.3": "fail", "5.1": "fail", "5.2": "fail" }));
     const schemaExplanations = todo.flatMap((t) => t.explain).filter((e) => e.term === "Schema markup");

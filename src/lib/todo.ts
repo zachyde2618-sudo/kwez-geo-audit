@@ -29,6 +29,7 @@ export interface TodoItem {
   status: "fail" | "partial";
   impact: Impact;
   effort: Effort;
+  /** Internal: used to put technical fixes first. Not shown to the client. */
   tag: "DIY tweak" | "Kwez can fix this";
   priority: number;
   group: TodoGroup;
@@ -85,7 +86,10 @@ export function buildTodo(results: CheckResult[]): TodoItem[] {
     });
   }
   const order: TodoGroup[] = ["week", "month", "bigger"];
-  items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
+  // Within each group, the technical fixes (the ones Kwez would do) come first, so the list opens
+  // with the specialist work; then by priority.
+  const technical = (t: TodoItem) => (t.tag === "Kwez can fix this" ? 0 : 1);
+  items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || technical(a) - technical(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
 
   // Explain each jargon term once, on the first item (in display order) that uses it.
   const explained = new Set<string>();

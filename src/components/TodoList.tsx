@@ -49,7 +49,6 @@ function TodoCard({ item, n }: { item: TodoItem; n: number }) {
           <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
             <h4 className="font-semibold leading-snug">{item.title}</h4>
             <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className={`rounded-full px-2.5 py-0.5 font-semibold ${item.tag === "Kwez can fix this" ? "bg-accent-soft text-accent" : "bg-paper text-ink"}`}>{item.tag}</span>
               {item.status === "partial" && <span className="rounded-full bg-partial-soft px-2.5 py-0.5 font-semibold text-partial">Partly done</span>}
               <span className="rounded-full bg-paper px-2.5 py-0.5 text-ink-soft">{item.impact} impact</span>
             </div>

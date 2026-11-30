@@ -217,7 +217,7 @@ function Todo({ items }: { items: TodoItem[] }) {
       <Text style={s.h2}>Your to-do list</Text>
       <Text style={s.lead}>
         {items.length
-          ? `${items.length} fix${items.length === 1 ? "" : "es"}, most valuable first. “Kwez can fix this” items are ones Kwez can do for you.`
+          ? `${items.length} fix${items.length === 1 ? "" : "es"}, technical fixes first, then by value.`
           : "Nothing to fix among the checks that could be assessed."}
       </Text>
       {GROUPS.map((g) => {
@@ -240,15 +240,13 @@ function Todo({ items }: { items: TodoItem[] }) {
 }
 
 function TodoCard({ item, n }: { item: TodoItem; n: number }) {
-  const kwez = item.tag === "Kwez can fix this";
   return (
     <View wrap={false} style={[s.card, { flexDirection: "row", gap: 10, marginBottom: 7 }]}>
       <Text style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: C.paper, textAlign: "center", fontSize: 8, fontWeight: 600, color: C.muted, paddingTop: 3.5 }}>{n}</Text>
       <View style={{ flex: 1 }}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between", gap: 8 }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
           <Text style={{ flex: 1, fontWeight: 600, fontSize: 10 }}>{item.title}</Text>
-          <View style={{ flexDirection: "row", gap: 4 }}>
-            <Chip fill={kwez ? C["accent-soft"] : C.paper} ink={kwez ? C["accent-strong"] : C.navy}>{item.tag}</Chip>
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 4 }}>
             {item.status === "partial" && <Chip fill={C["partial-soft"]} ink={C.partial}>Partly done</Chip>}
             <Chip fill={C.paper} ink={C.muted}>{`${item.impact} impact`}</Chip>
           </View>

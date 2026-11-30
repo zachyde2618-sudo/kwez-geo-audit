@@ -240,7 +240,7 @@ function HeroPreview() {
               <span className="grid size-6 shrink-0 place-items-center rounded-full bg-paper-2 text-xs font-semibold">1</span>
               <div className="min-w-0">
                 <p className="text-sm font-semibold leading-snug">Get listed on review sites AI trusts</p>
-                <span className="mt-1.5 inline-block rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-semibold text-accent-strong">Kwez can fix this</span>
+                <span className="mt-1.5 inline-block rounded-full bg-paper-2 px-2 py-0.5 text-[11px] text-ink-soft">High impact</span>
               </div>
             </div>
           </div>
