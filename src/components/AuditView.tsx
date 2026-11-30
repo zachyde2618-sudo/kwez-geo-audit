@@ -351,7 +351,7 @@ function OthersNamed({ others, instead }: { others: string[]; instead: boolean }
 
 const SECTIONS = [
   ["categories", "Categories"],
-  ["todo", "To-do list"],
+  ["todo", "Fixes"],
   ["visibility", "AI visibility"],
   ["evidence", "Full evidence report"],
 ] as const;

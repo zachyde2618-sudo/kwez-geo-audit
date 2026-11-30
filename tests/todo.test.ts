@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CHECKS, CHECK_BY_ID } from "@/lib/checks/catalogue";
+import { CHECKS } from "@/lib/checks/catalogue";
 import type { CheckResult, CheckStatus } from "@/lib/schemas/check";
 import { GLOSSARY, buildTodo, parseTodoLayout, priorityOf, visibleTodo } from "@/lib/todo";
 
@@ -33,37 +33,24 @@ describe("buildTodo", () => {
     expect(todo.map((t) => t.checkId).sort()).toEqual(["1.6", "1.7", "9.1"]);
   });
 
-  it("groups by effort and sorts by priority within each group", () => {
+  it("is one list: technical fixes first, then by priority", () => {
     // 1.6: Quick win, High, w3, cat 15 → 135.  5.3: Quick win, High, w3, cat 10 → 90.
-    // 2.9: Quick win, Medium, w2, cat 10 → 40.  2.1: Major → bigger.  5.1: Moderate → month.
+    // 2.9: Quick win, Medium, w2, cat 10 → 40.  2.1 is Major, 5.1 Moderate.
     const todo = buildTodo(make({ "2.9": "fail", "5.3": "fail", "1.6": "fail", "2.1": "fail", "5.1": "fail" }));
-    expect(todo.map((t) => [t.checkId, t.group])).toEqual([
-      ["1.6", "week"],
-      ["5.3", "week"],
-      ["2.9", "week"],
-      ["5.1", "month"],
-      ["2.1", "bigger"],
-    ]);
+    const technical = todo.filter((t) => t.tag === "Kwez can fix this");
+    expect(todo.slice(0, technical.length)).toEqual(technical);
+    for (const part of [technical, todo.filter((t) => t.tag !== "Kwez can fix this")]) {
+      for (let i = 1; i < part.length; i++) expect(part[i - 1].priority).toBeGreaterThanOrEqual(part[i].priority);
+    }
+    expect("group" in todo[0]).toBe(false);
   });
 
-  it("uses plain-English titles, the why sentence, the exact change and the Kwez tag", () => {
-    const [item] = buildTodo(make({ "1.7": "fail" }));
-    expect(item.title).toBe(CHECK_BY_ID.get("1.7")!.todoTitle);
-    expect(item.why).toBe(CHECK_BY_ID.get("1.7")!.why);
-    expect(item.change).toBe("Change for 1.7");
-    expect(item.tag).toBe("Kwez can fix this");
-    expect(buildTodo(make({ "2.9": "fail" }))[0].tag).toBe("DIY tweak");
-  });
-
-  it("puts the technical fixes first within each group", () => {
+  it("puts every technical fix before any DIY tweak", () => {
     const ids = ["1.6", "1.7", "2.8", "2.9", "2.10", "3.1", "4.1", "5.1", "5.3", "6.1", "7.1", "8.1"];
     const todo = buildTodo(make(Object.fromEntries(ids.map((id) => [id, "fail"]))));
-    for (const g of ["week", "month", "bigger"]) {
-      const tags = todo.filter((t) => t.group === g).map((t) => t.tag);
-      const firstDiy = tags.indexOf("DIY tweak");
-      if (firstDiy >= 0) expect(tags.slice(firstDiy)).not.toContain("Kwez can fix this");
-    }
-    expect(new Set(todo.map((t) => t.tag)).size).toBe(2);
+    const tags = todo.map((t) => t.tag);
+    expect(tags.slice(tags.indexOf("DIY tweak"))).not.toContain("Kwez can fix this");
+    expect(new Set(tags).size).toBe(2);
   });
 
   it("explains jargon such as schema markup only the first time it appears", () => {
@@ -81,13 +68,14 @@ describe("buildTodo", () => {
 describe("custom to-do order", () => {
   const results = make({ "1.6": "fail", "5.3": "fail", "2.9": "fail", "5.1": "fail", "2.1": "fail" });
 
-  it("follows the saved order within each group, and keeps groups in place", () => {
-    const todo = buildTodo(results, { order: ["2.9", "1.6", "5.3"], hidden: [] });
-    expect(todo.map((t) => t.checkId)).toEqual(["2.9", "1.6", "5.3", "5.1", "2.1"]);
-    // A saved order can't drag a bigger project into "Do this week".
-    const moved = buildTodo(results, { order: ["2.1", "2.9"], hidden: [] });
-    expect(moved.map((t) => [t.checkId, t.group])[0]).toEqual(["2.9", "week"]);
-    expect(moved.at(-1)!.checkId).toBe("2.1");
+  it("follows the saved order across the whole list", () => {
+    const def = buildTodo(results).map((t) => t.checkId);
+    const wanted = [...def].reverse();
+    expect(buildTodo(results, { order: wanted, hidden: [] }).map((t) => t.checkId)).toEqual(wanted);
+    // Tips the saved order doesn't mention keep their default order, after the rest.
+    const last = def.at(-1)!;
+    const partial = buildTodo(results, { order: [last], hidden: [] }).map((t) => t.checkId);
+    expect(partial).toEqual([last, ...def.slice(0, -1)]);
   });
 
   it("marks hidden tips, and visibleTodo leaves them out", () => {

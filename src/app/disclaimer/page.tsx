@@ -29,7 +29,7 @@ export default function DisclaimerPage() {
 
       <H2>Recommendations</H2>
       <p>
-        The to-do list is general guidance on website content and structure. It is not legal, financial, accessibility-compliance or
+        The list of recommended fixes is general guidance on website content and structure. It is not legal, financial, accessibility-compliance or
         security advice. Check any change that affects your legal pages, regulated claims or data handling with a suitable professional.
       </p>
 

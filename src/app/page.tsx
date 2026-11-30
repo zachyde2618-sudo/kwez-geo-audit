@@ -13,12 +13,12 @@ const ASSISTANTS = ["ChatGPT", "Claude", "Gemini", "Perplexity", "Google AI Over
 const STEPS = [
   { n: "1", title: "Tell us the website", body: "Add the web address, and if you like the business name, town and services. Nothing else is needed to start." },
   { n: "2", title: "We read it like an AI does", body: "We crawl up to 25 pages, check the technical signals, search the web for mentions and ask AI real customer questions." },
-  { n: "3", title: "Get a score and a to-do list", body: "A score out of 100, the evidence behind every finding and a prioritised list of fixes in plain English." },
+  { n: "3", title: "Get a score and a list of fixes", body: "A score out of 100, the evidence behind every finding and a prioritised list of fixes in plain English." },
 ];
 
 const OUTCOMES = [
   { title: "A clear score", body: "One number out of 100 across 9 categories, with how much of the site we could assess, so you know how far to trust it." },
-  { title: "A to-do list, in order", body: "What to do this week, this month and later, with each fix explained in plain English and tagged if Kwez can do it for you." },
+  { title: "Every fix, in order", body: "One prioritised list of fixes, technical work first, each explained in plain English. Kwez can make them for you." },
   { title: "Proof for every finding", body: "Quotes, pages and search results behind each check, so nothing rests on an AI's say-so." },
 ];
 
@@ -41,7 +41,7 @@ const FAQS = [
   },
   {
     q: "What happens after the audit?",
-    a: "You get the to-do list. You can work through it yourself, or Kwez can make the fixes, rebuild the site or keep it in shape month by month.",
+    a: "You get a prioritised list of fixes. Kwez can make the fixes for you, rebuild the site or keep it in shape month by month.",
   },
 ];
 

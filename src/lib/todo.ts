@@ -2,16 +2,6 @@ import { config } from "@/config";
 import { CATEGORY_BY_ID, CHECK_BY_ID } from "@/lib/checks/catalogue";
 import type { CheckResult, Effort, Impact } from "@/lib/schemas/check";
 
-export type TodoGroup = "week" | "month" | "bigger";
-
-export const GROUP_LABEL: Record<TodoGroup, { title: string; blurb: string }> = {
-  week: { title: "Do this week", blurb: "Quick wins: small changes with a real effect." },
-  month: { title: "Do this month", blurb: "Moderate jobs worth scheduling now." },
-  bigger: { title: "Bigger projects", blurb: "Larger pieces of work that build long-term visibility." },
-};
-
-const GROUP_FOR_EFFORT: Record<Effort, TodoGroup> = { "Quick win": "week", Moderate: "month", Major: "bigger" };
-
 export interface GlossaryEntry {
   term: string;
   /** The question shown to the client, e.g. "What's a crawler?" */
@@ -32,7 +22,6 @@ export interface TodoItem {
   /** Internal: used to put technical fixes first. Not shown to the client. */
   tag: "DIY tweak" | "Kwez can fix this";
   priority: number;
-  group: TodoGroup;
   /** Jargon explained here because this is its first appearance in the list. */
   explain: GlossaryEntry[];
   /** Hidden by the owner: left out of the report page and the PDF. */
@@ -41,7 +30,7 @@ export interface TodoItem {
 
 /**
  * The owner's own arrangement of an audit's to-do list, saved on the audit record.
- * `order` lists check ids in the chosen order (tips stay in their own group); `hidden` lists
+ * `order` lists check ids in the chosen order; `hidden` lists
  * tips left out of the report and the PDF.
  */
 export interface TodoLayout {
@@ -110,33 +99,30 @@ export function buildTodo(results: CheckResult[], layout?: TodoLayout | null): T
       effort: r.effort,
       tag: meta.fixTag === "kwez" ? "Kwez can fix this" : "DIY tweak",
       priority: priorityOf(r.impact, meta.weight, cat.weight, r.effort),
-      group: GROUP_FOR_EFFORT[r.effort],
       explain: [],
       hidden: false,
     });
   }
-  const order: TodoGroup[] = ["week", "month", "bigger"];
-  // Within each group, the technical fixes (the ones Kwez would do) come first, so the list opens
-  // with the specialist work; then by priority.
+  // One list: the technical fixes (the specialist work) first, then by priority. Priority already
+  // divides by effort, so quick wins rise within each half.
   const technical = (t: TodoItem) => (t.tag === "Kwez can fix this" ? 0 : 1);
-  items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || technical(a) - technical(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
+  items.sort((a, b) => technical(a) - technical(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
 
   const arranged = layout ? applyLayout(items, layout) : items;
   return withGlossary(arranged);
 }
 
 /**
- * Put tips in the owner's saved order and mark the hidden ones. Tips stay in their own group;
- * any tip the layout doesn't mention keeps its default place after the ordered ones.
+ * Put tips in the owner's saved order and mark the hidden ones. Any tip the layout doesn't
+ * mention keeps its default place after the ordered ones.
  */
 export function applyLayout(items: TodoItem[], layout: TodoLayout): TodoItem[] {
   const pos = new Map(layout.order.map((id, i) => [id, i]));
   const hidden = new Set(layout.hidden);
-  const order: TodoGroup[] = ["week", "month", "bigger"];
   const rank = (t: TodoItem) => pos.get(t.checkId) ?? layout.order.length;
   return items
     .map((t, i) => ({ t: { ...t, hidden: hidden.has(t.checkId), explain: [] }, i }))
-    .sort((a, b) => order.indexOf(a.t.group) - order.indexOf(b.t.group) || rank(a.t) - rank(b.t) || a.i - b.i)
+    .sort((a, b) => rank(a.t) - rank(b.t) || a.i - b.i)
     .map((x) => x.t);
 }
 

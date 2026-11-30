@@ -1,15 +1,14 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { relPathOrUrl } from "@/lib/format";
-import { GROUP_LABEL, applyLayout, buildTodo, visibleTodo, withGlossary, type TodoGroup, type TodoItem, type TodoLayout } from "@/lib/todo";
+import { applyLayout, buildTodo, visibleTodo, withGlossary, type TodoItem, type TodoLayout } from "@/lib/todo";
 import type { CheckResult } from "@/lib/schemas/check";
 
-const GROUPS: TodoGroup[] = ["week", "month", "bigger"];
-
 /**
- * The report's to-do list, with an "Arrange tips" mode: drag tips (or use the arrows) to change
- * their order within each group, untick tips to leave them out, then save. The saved order is
+ * The report's list of recommended fixes (one list, no deadlines: Kwez does the work), with an
+ * "Arrange tips" mode: drag tips (or use the arrows) to change their order, untick tips to leave
+ * them out, then save. The saved order is
  * stored on the audit and used by the PDF too.
  */
 export function TodoSection({
@@ -32,11 +31,11 @@ export function TodoSection({
     <section id="todo" aria-labelledby="todo-title" className="scroll-mt-4">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div>
-          <h2 id="todo-title" className="text-2xl">Your to-do list</h2>
+          <h2 id="todo-title" className="text-2xl">Recommended fixes</h2>
           <p className="mt-2 text-sm text-ink-soft">
             {editing
-              ? "Drag a tip by its handle, or use the arrows, to move it within its group. Untick a tip to leave it out of the report and the PDF."
-              : `${shown.length} fix${shown.length === 1 ? "" : "es"}, ${layout ? "in your chosen order." : "technical fixes first, then by value."}`}
+              ? "Drag a tip by its handle, or use the arrows, to move it. Untick a tip to leave it out of the report and the PDF."
+              : `${shown.length} fix${shown.length === 1 ? "" : "es"} ${layout ? "in the order we recommend making them." : "we recommend, technical fixes first, then by value."}`}
           </p>
         </div>
         {!editing && items.length > 1 && (
@@ -85,36 +84,12 @@ export function TodoList({ items }: { items: TodoItem[] }) {
       </p>
     );
   }
-  let n = 0;
   return (
-    <div className="space-y-8">
-      {GROUPS.map((g) => {
-        const group = items.filter((i) => i.group === g);
-        if (!group.length) return null;
-        return (
-          <section key={g} aria-labelledby={`todo-${g}`}>
-            <GroupHeading g={g} count={group.length} />
-            <ol className="space-y-3">
-              {group.map((item) => {
-                n++;
-                return <TodoCard key={item.checkId} item={item} n={n} />;
-              })}
-            </ol>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function GroupHeading({ g, count }: { g: TodoGroup; count: number }) {
-  return (
-    <div className="mb-3 flex items-baseline justify-between gap-4">
-      <h3 id={`todo-${g}`} className="text-lg font-semibold tracking-tight">
-        {GROUP_LABEL[g].title} <span className="font-normal text-ink-soft">({count})</span>
-      </h3>
-      <p className="hidden text-sm text-ink-soft sm:block">{GROUP_LABEL[g].blurb}</p>
-    </div>
+    <ol className="space-y-3">
+      {items.map((item, i) => (
+        <TodoCard key={item.checkId} item={item} n={i + 1} />
+      ))}
+    </ol>
   );
 }
 
@@ -148,12 +123,9 @@ function TodoArranger({
   const byId = useMemo(() => new Map(draft.map((t) => [t.checkId, t])), [draft]);
   const isDefault = sameOrder(order, defaultOrder) && hidden.size === 0;
 
-  /** Move a tip to another tip's place, only within the same group. */
+  /** Move a tip to another tip's place. */
   function moveTo(id: string, targetId: string) {
-    if (id === targetId) return;
-    const a = byId.get(id);
-    const b = byId.get(targetId);
-    if (!a || !b || a.group !== b.group) return;
+    if (id === targetId || !byId.has(id) || !byId.has(targetId)) return;
     setOrder((o) => {
       const next = o.filter((x) => x !== id);
       const at = next.indexOf(targetId) + (o.indexOf(id) < o.indexOf(targetId) ? 1 : 0);
@@ -164,35 +136,64 @@ function TodoArranger({
 
   function step(id: string, dir: -1 | 1) {
     const item = byId.get(id)!;
-    const group = order.filter((x) => byId.get(x)?.group === item.group);
-    const i = group.indexOf(id);
-    const target = group[i + dir];
+    const i = order.indexOf(id);
+    const target = order[i + dir];
     if (!target) return;
     moveTo(id, target);
-    setAnnounce(`${item.title} moved to position ${i + dir + 1} of ${group.length} in ${GROUP_LABEL[item.group].title}.`);
+    setAnnounce(`${item.title} moved to position ${i + dir + 1} of ${order.length}.`);
   }
 
   // Pointer dragging (works for mouse, touch and pen): follow the pointer and move the tip to
-  // whichever tip of the same group is under it.
+  // whichever tip is under it.
   function onPointerDown(e: React.PointerEvent, id: string) {
     if (e.button !== 0) return;
     e.preventDefault();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setDragging(id);
   }
-  function onPointerMove(e: React.PointerEvent) {
+  function hitTest(x: number, y: number) {
     if (!dragging) return;
-    const el = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>("[data-todo-id]");
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-todo-id]");
     const target = el?.dataset.todoId;
     if (target && listRef.current?.contains(el!)) moveTo(dragging, target);
   }
+  const hitTestRef = useRef(hitTest);
+  useEffect(() => {
+    hitTestRef.current = hitTest;
+  });
+  const pointer = useRef<{ x: number; y: number } | null>(null);
+  function onPointerMove(e: React.PointerEvent) {
+    if (!dragging) return;
+    pointer.current = { x: e.clientX, y: e.clientY };
+    hitTest(e.clientX, e.clientY);
+  }
+  // While dragging near the top or bottom of the screen, scroll the page so a tip can travel the
+  // whole list.
+  useEffect(() => {
+    if (!dragging) return;
+    let frame = 0;
+    const edge = 80;
+    const tick = () => {
+      const p = pointer.current;
+      if (p) {
+        const dy = p.y < edge ? -(edge - p.y) / 4 : p.y > window.innerHeight - edge ? (p.y - (window.innerHeight - edge)) / 4 : 0;
+        if (dy) {
+          window.scrollBy(0, dy);
+          hitTestRef.current(p.x, p.y);
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(frame);
+      pointer.current = null;
+    };
+  }, [dragging]);
   function onPointerUp() {
     if (!dragging) return;
     const item = byId.get(dragging);
-    if (item) {
-      const group = order.filter((x) => byId.get(x)?.group === item.group);
-      setAnnounce(`${item.title} is now number ${group.indexOf(dragging) + 1} in ${GROUP_LABEL[item.group].title}.`);
-    }
+    if (item) setAnnounce(`${item.title} is now number ${order.indexOf(dragging) + 1} of ${order.length}.`);
     setDragging(null);
   }
 
@@ -226,55 +227,46 @@ function TodoArranger({
   let n = 0;
   return (
     <div>
-      <div ref={listRef} className="space-y-8" onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
-        {GROUPS.map((g) => {
-          const group = draft.filter((i) => i.group === g);
-          if (!group.length) return null;
-          return (
-            <section key={g} aria-labelledby={`todo-${g}`}>
-              <GroupHeading g={g} count={group.length} />
-              <ol className="space-y-2">
-                {group.map((item, i) => {
-                  if (!item.hidden) n++;
-                  return (
-                    <li
-                      key={item.checkId}
-                      data-todo-id={item.checkId}
-                      className={`flex items-center gap-2 rounded-card border bg-card py-2 pl-1.5 pr-2 sm:gap-3 sm:pr-3 ${dragging === item.checkId ? "border-accent bg-accent-soft" : "border-line"} ${item.hidden ? "text-ink-soft" : ""}`}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`Drag to move ${item.title}`}
-                        title="Drag to move"
-                        onPointerDown={(e) => onPointerDown(e, item.checkId)}
-                        className={`grid size-9 shrink-0 touch-none place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink ${dragging === item.checkId ? "cursor-grabbing" : "cursor-grab"}`}
-                      >
-                        <HandleIcon />
-                      </button>
-                      <span className="hidden size-7 shrink-0 place-items-center rounded-full sm:grid bg-paper text-xs font-semibold tabular-nums text-ink-soft" aria-hidden="true">
-                        {item.hidden ? "–" : n}
-                      </span>
-                      <span className={`min-w-0 flex-1 text-sm font-semibold leading-snug ${item.hidden ? "line-through decoration-ink-soft/60" : ""}`}>{item.title}</span>
-                      <span className="hidden shrink-0 rounded-full bg-paper px-2.5 py-0.5 text-xs text-ink-soft sm:inline">{item.impact} impact</span>
-                      <div className="flex shrink-0 items-center">
-                        <button type="button" aria-label={`Move ${item.title} up`} disabled={i === 0} onClick={() => step(item.checkId, -1)} className="grid size-9 place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink">
-                          <Arrow up />
-                        </button>
-                        <button type="button" aria-label={`Move ${item.title} down`} disabled={i === group.length - 1} onClick={() => step(item.checkId, 1)} className="grid size-9 place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink">
-                          <Arrow />
-                        </button>
-                      </div>
-                      <label className="flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-input px-1.5 text-xs font-semibold text-ink-2 hover:bg-paper-2">
-                        <input type="checkbox" checked={!item.hidden} onChange={() => toggle(item.checkId)} aria-label={`Show ${item.title}`} className="size-4 accent-accent" />
-                        <span className="hidden sm:inline" aria-hidden="true">Show</span>
-                      </label>
-                    </li>
-                  );
-                })}
-              </ol>
-            </section>
-          );
-        })}
+      <div ref={listRef} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}>
+        <ol className="space-y-2">
+          {draft.map((item, i) => {
+            if (!item.hidden) n++;
+            return (
+              <li
+                key={item.checkId}
+                data-todo-id={item.checkId}
+                className={`flex items-center gap-2 rounded-card border bg-card py-2 pl-1.5 pr-2 sm:gap-3 sm:pr-3 ${dragging === item.checkId ? "border-accent bg-accent-soft" : "border-line"} ${item.hidden ? "text-ink-soft" : ""}`}
+              >
+                <button
+                  type="button"
+                  aria-label={`Drag to move ${item.title}`}
+                  title="Drag to move"
+                  onPointerDown={(e) => onPointerDown(e, item.checkId)}
+                  className={`grid size-9 shrink-0 touch-none place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink ${dragging === item.checkId ? "cursor-grabbing" : "cursor-grab"}`}
+                >
+                  <HandleIcon />
+                </button>
+                <span className="hidden size-7 shrink-0 place-items-center rounded-full sm:grid bg-paper text-xs font-semibold tabular-nums text-ink-soft" aria-hidden="true">
+                  {item.hidden ? "–" : n}
+                </span>
+                <span className={`min-w-0 flex-1 text-sm font-semibold leading-snug ${item.hidden ? "line-through decoration-ink-soft/60" : ""}`}>{item.title}</span>
+                <span className="hidden shrink-0 rounded-full bg-paper px-2.5 py-0.5 text-xs text-ink-soft sm:inline">{item.impact} impact</span>
+                <div className="flex shrink-0 items-center">
+                  <button type="button" aria-label={`Move ${item.title} up`} disabled={i === 0} onClick={() => step(item.checkId, -1)} className="grid size-9 place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink">
+                    <Arrow up />
+                  </button>
+                  <button type="button" aria-label={`Move ${item.title} down`} disabled={i === draft.length - 1} onClick={() => step(item.checkId, 1)} className="grid size-9 place-items-center rounded-input text-ink-soft hover:bg-paper-2 hover:text-ink">
+                    <Arrow />
+                  </button>
+                </div>
+                <label className="flex min-h-9 shrink-0 cursor-pointer items-center gap-2 rounded-input px-1.5 text-xs font-semibold text-ink-2 hover:bg-paper-2">
+                  <input type="checkbox" checked={!item.hidden} onChange={() => toggle(item.checkId)} aria-label={`Show ${item.title}`} className="size-4 accent-accent" />
+                  <span className="hidden sm:inline" aria-hidden="true">Show</span>
+                </label>
+              </li>
+            );
+          })}
+        </ol>
       </div>
       <p className="sr-only" aria-live="polite">
         {announce}
@@ -341,7 +333,7 @@ function TodoCard({ item, n }: { item: TodoItem; n: number }) {
           </div>
           <p className="text-sm text-ink-soft">{item.why}</p>
           <p className="text-sm">
-            <span className="font-semibold">What to do: </span>
+            <span className="font-semibold">The fix: </span>
             {item.change}
           </p>
           {item.pages.length > 0 && (

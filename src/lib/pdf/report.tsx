@@ -6,7 +6,7 @@ import { bandColour } from "@/lib/gauge";
 import type { AuditRecord } from "@/lib/schemas/audit";
 import { STATUS_LABEL, type CheckResult, type CheckStatus } from "@/lib/schemas/check";
 import { BAND_SUMMARY, formatScoreLine } from "@/lib/scoring";
-import { GROUP_LABEL, buildTodo, visibleTodo, type TodoGroup, type TodoItem } from "@/lib/todo";
+import { buildTodo, visibleTodo, type TodoItem } from "@/lib/todo";
 import type { VisibilityData } from "@/lib/visibility/run";
 import { PDF_COLOURS as C } from "./theme";
 
@@ -208,33 +208,18 @@ function Summary({ audit }: { audit: AuditRecord }) {
   );
 }
 
-const GROUPS: TodoGroup[] = ["week", "month", "bigger"];
-
 function Todo({ items, custom }: { items: TodoItem[]; custom: boolean }) {
-  let n = 0;
   return (
     <View>
-      <Text style={s.h2}>Your to-do list</Text>
-      <Text style={s.lead}>
+      <Text style={s.h2}>Recommended fixes</Text>
+      <Text style={[s.lead, { marginBottom: 8 }]}>
         {items.length
-          ? `${items.length} fix${items.length === 1 ? "" : "es"}, ${custom ? "in the order we recommend tackling them." : "technical fixes first, then by value."}`
+          ? `${items.length} fix${items.length === 1 ? "" : "es"} ${custom ? "in the order we recommend making them." : "we recommend, technical fixes first, then by value."}`
           : "Nothing to fix among the checks that could be assessed."}
       </Text>
-      {GROUPS.map((g) => {
-        const group = items.filter((i) => i.group === g);
-        if (!group.length) return null;
-        return (
-          <View key={g}>
-            <Text style={s.h3} minPresenceAhead={60}>
-              {GROUP_LABEL[g].title} <Text style={{ fontFamily: "Geist", fontWeight: 400, fontSize: 9, color: C.muted }}>({group.length}) · {GROUP_LABEL[g].blurb}</Text>
-            </Text>
-            {group.map((item) => {
-              n++;
-              return <TodoCard key={item.checkId} item={item} n={n} />;
-            })}
-          </View>
-        );
-      })}
+      {items.map((item, i) => (
+        <TodoCard key={item.checkId} item={item} n={i + 1} />
+      ))}
     </View>
   );
 }
@@ -253,7 +238,7 @@ function TodoCard({ item, n }: { item: TodoItem; n: number }) {
         </View>
         <Text style={{ color: C.muted, marginTop: 3 }}>{item.why}</Text>
         <Text style={{ marginTop: 3 }}>
-          <Text style={s.strong}>What to do: </Text>
+          <Text style={s.strong}>The fix: </Text>
           {item.change}
         </Text>
         {item.pages.length > 0 && (

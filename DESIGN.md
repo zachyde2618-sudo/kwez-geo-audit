@@ -159,7 +159,7 @@ Reference systems from that collection are kept in `docs/design-references/`
   fields on desktop, stacked on phones. Sections separated by hairlines, not
   nested boxes.
 - The report leads with the score dial beside the business name, then a
-  sticky section bar (Categories, To-do list, AI visibility, Full evidence
+  sticky section bar (Categories, Fixes, AI visibility, Full evidence
   report) that shows where you are.
 - Cards sit one level deep: no card inside a card. Use a hairline or a quiet
   `paper` fill inside a card instead.
@@ -171,8 +171,8 @@ Reference systems from that collection are kept in `docs/design-references/`
   score band.
 - **Category bars** (`CategoryBars.tsx`): a full-width track in `rule`, the fill
   in the band colour, hatched when a category couldn't be assessed.
-- **To-do cards** (`TodoList.tsx`): number, title, tags (Kwez can fix this / DIY
-  tweak, impact), why, "What to do", pages, then a small "Jargon" list
+- **Fix cards** (`TodoList.tsx`, "Recommended fixes", one list with no deadline
+  groups): number, title, impact tag, why, "The fix", pages, then a small "Jargon" list
   separated by a hairline. "Arrange tips" swaps the cards for compact rows
   (drag handle, number, title, impact, up/down arrows, a Show tick box) with a
   sticky Save / Cancel / Reset bar under them.
