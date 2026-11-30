@@ -2,6 +2,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { config, redactSecrets } from "@/config";
 import type { AuditRecord, AuditSummary } from "@/lib/schemas/audit";
+import type { TodoLayout } from "@/lib/todo";
 
 const ID_RE = /^[a-z0-9-]{8,64}$/;
 
@@ -30,6 +31,26 @@ export async function loadAudit(id: string): Promise<AuditRecord | null> {
     if ((e as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw e;
   }
+}
+
+let layoutLock: Promise<unknown> = Promise.resolve();
+
+/**
+ * Save the owner's to-do order (or null for the default order) on a finished audit.
+ * Only finished audits change it, so a running audit's progress saves can't overwrite it.
+ */
+export function saveTodoLayout(id: string, layout: TodoLayout | null): Promise<"saved" | "missing" | "unfinished"> {
+  const run = layoutLock.then(async () => {
+    const rec = await loadAudit(id);
+    if (!rec) return "missing" as const;
+    if (rec.status !== "complete") return "unfinished" as const;
+    if (layout) rec.todoLayout = layout;
+    else delete rec.todoLayout;
+    await saveAudit(rec);
+    return "saved" as const;
+  });
+  layoutLock = run.catch(() => {});
+  return run;
 }
 
 /** Remove an audit's file (and its favourite mark). Returns false if it didn't exist. */

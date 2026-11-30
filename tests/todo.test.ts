@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { CHECKS, CHECK_BY_ID } from "@/lib/checks/catalogue";
 import type { CheckResult, CheckStatus } from "@/lib/schemas/check";
-import { buildTodo, priorityOf } from "@/lib/todo";
+import { GLOSSARY, buildTodo, parseTodoLayout, priorityOf, visibleTodo } from "@/lib/todo";
 
 function make(statuses: Record<string, CheckStatus>): CheckResult[] {
   return CHECKS.map((c) => ({
@@ -75,5 +75,43 @@ describe("buildTodo", () => {
 
   it("returns an empty list when nothing failed", () => {
     expect(buildTodo(make({ "1.1": "pass" }))).toEqual([]);
+  });
+});
+
+describe("custom to-do order", () => {
+  const results = make({ "1.6": "fail", "5.3": "fail", "2.9": "fail", "5.1": "fail", "2.1": "fail" });
+
+  it("follows the saved order within each group, and keeps groups in place", () => {
+    const todo = buildTodo(results, { order: ["2.9", "1.6", "5.3"], hidden: [] });
+    expect(todo.map((t) => t.checkId)).toEqual(["2.9", "1.6", "5.3", "5.1", "2.1"]);
+    // A saved order can't drag a bigger project into "Do this week".
+    const moved = buildTodo(results, { order: ["2.1", "2.9"], hidden: [] });
+    expect(moved.map((t) => [t.checkId, t.group])[0]).toEqual(["2.9", "week"]);
+    expect(moved.at(-1)!.checkId).toBe("2.1");
+  });
+
+  it("marks hidden tips, and visibleTodo leaves them out", () => {
+    const todo = buildTodo(results, { order: [], hidden: ["5.3"] });
+    expect(todo.find((t) => t.checkId === "5.3")!.hidden).toBe(true);
+    expect(visibleTodo(todo).map((t) => t.checkId)).not.toContain("5.3");
+    expect(visibleTodo(todo)).toHaveLength(4);
+  });
+
+  it("explains jargon on the first shown tip, skipping hidden ones", () => {
+    const all = make(Object.fromEntries(CHECKS.map((c) => [c.id, "fail" as CheckStatus])));
+    const base = buildTodo(all);
+    const g = GLOSSARY.find((x) => base.filter((t) => x.re.test(`${t.title} ${t.why} ${t.change}`)).length >= 2)!;
+    const users = base.filter((t) => g.re.test(`${t.title} ${t.why} ${t.change}`));
+    expect(users[0].explain.map((e) => e.term)).toContain(g.entry.term);
+    const todo = buildTodo(all, { order: [], hidden: [users[0].checkId] });
+    expect(todo.find((t) => t.checkId === users[0].checkId)!.explain).toEqual([]);
+    expect(todo.find((t) => t.checkId === users[1].checkId)!.explain.map((e) => e.term)).toContain(g.entry.term);
+  });
+
+  it("only accepts a list of check ids", () => {
+    expect(parseTodoLayout({ order: ["1.6", "1.6", "2.9"], hidden: ["2.9"] })).toEqual({ order: ["1.6", "2.9"], hidden: ["2.9"] });
+    expect(parseTodoLayout({ order: ["../etc"], hidden: [] })).toBeNull();
+    expect(parseTodoLayout({ order: "1.6" })).toBeNull();
+    expect(parseTodoLayout(null)).toBeNull();
   });
 });

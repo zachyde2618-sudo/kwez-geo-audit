@@ -43,6 +43,25 @@ afterAll(async () => {
   for (const k of API_KEY_ENV_VARS) if (saved[k] !== undefined) process.env[k] = saved[k];
 });
 
+describe("to-do order", () => {
+  it("saves a custom order and hidden tips on a finished audit, and resets with null", async () => {
+    const a = await savedAudit();
+    const layout = { order: ["2.9", "1.6"], hidden: ["1.6"] };
+    expect((await PATCH(json({ todoLayout: layout }), ctx(a.id))).status).toBe(200);
+    expect((await loadAudit(a.id))!.todoLayout).toEqual(layout);
+    expect((await PATCH(json({ todoLayout: null }), ctx(a.id))).status).toBe(200);
+    expect((await loadAudit(a.id))!.todoLayout).toBeUndefined();
+  });
+
+  it("refuses a bad order or an unfinished audit", async () => {
+    const a = await savedAudit();
+    expect((await PATCH(json({ todoLayout: { order: ["<script>"], hidden: [] } }), ctx(a.id))).status).toBe(400);
+    await saveAudit({ ...a, status: "running" });
+    expect((await PATCH(json({ todoLayout: { order: [], hidden: [] } }), ctx(a.id))).status).toBe(409);
+    expect((await PATCH(json({ todoLayout: { order: [], hidden: [] } }), ctx("nope-not-here"))).status).toBe(404);
+  });
+});
+
 describe("favourites", () => {
   it("marks and unmarks an audit, and the list reports it", async () => {
     const a = await savedAudit();

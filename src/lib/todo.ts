@@ -35,6 +35,35 @@ export interface TodoItem {
   group: TodoGroup;
   /** Jargon explained here because this is its first appearance in the list. */
   explain: GlossaryEntry[];
+  /** Hidden by the owner: left out of the report page and the PDF. */
+  hidden: boolean;
+}
+
+/**
+ * The owner's own arrangement of an audit's to-do list, saved on the audit record.
+ * `order` lists check ids in the chosen order (tips stay in their own group); `hidden` lists
+ * tips left out of the report and the PDF.
+ */
+export interface TodoLayout {
+  order: string[];
+  hidden: string[];
+}
+
+const CHECK_ID_RE = /^\d{1,2}\.\d{1,2}$/;
+
+/** Validate a layout sent by the browser. Returns null if it isn't a valid layout. */
+export function parseTodoLayout(value: unknown): TodoLayout | null {
+  if (!value || typeof value !== "object") return null;
+  const { order, hidden } = value as { order?: unknown; hidden?: unknown };
+  const ids = (v: unknown) => (Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === "string" && CHECK_ID_RE.test(x)) ? [...new Set(v as string[])] : null);
+  const o = ids(order);
+  const h = ids(hidden ?? []);
+  return o && h ? { order: o, hidden: h } : null;
+}
+
+/** The tips that appear in the report and the PDF, in order. */
+export function visibleTodo(items: TodoItem[]): TodoItem[] {
+  return items.filter((i) => !i.hidden);
 }
 
 /** Plain-English explanations, shown the first time a term appears in the to-do list. */
@@ -62,7 +91,7 @@ export function priorityOf(impact: Impact, checkWeight: number, categoryWeight: 
   return (config.priority.impact[impact] * checkWeight * categoryWeight) / config.priority.effort[effort];
 }
 
-export function buildTodo(results: CheckResult[]): TodoItem[] {
+export function buildTodo(results: CheckResult[], layout?: TodoLayout | null): TodoItem[] {
   const items: TodoItem[] = [];
   for (const r of results) {
     if (r.status !== "fail" && r.status !== "partial") continue;
@@ -83,6 +112,7 @@ export function buildTodo(results: CheckResult[]): TodoItem[] {
       priority: priorityOf(r.impact, meta.weight, cat.weight, r.effort),
       group: GROUP_FOR_EFFORT[r.effort],
       explain: [],
+      hidden: false,
     });
   }
   const order: TodoGroup[] = ["week", "month", "bigger"];
@@ -91,9 +121,31 @@ export function buildTodo(results: CheckResult[]): TodoItem[] {
   const technical = (t: TodoItem) => (t.tag === "Kwez can fix this" ? 0 : 1);
   items.sort((a, b) => order.indexOf(a.group) - order.indexOf(b.group) || technical(a) - technical(b) || b.priority - a.priority || compareIds(a.checkId, b.checkId));
 
-  // Explain each jargon term once, on the first item (in display order) that uses it.
+  const arranged = layout ? applyLayout(items, layout) : items;
+  return withGlossary(arranged);
+}
+
+/**
+ * Put tips in the owner's saved order and mark the hidden ones. Tips stay in their own group;
+ * any tip the layout doesn't mention keeps its default place after the ordered ones.
+ */
+export function applyLayout(items: TodoItem[], layout: TodoLayout): TodoItem[] {
+  const pos = new Map(layout.order.map((id, i) => [id, i]));
+  const hidden = new Set(layout.hidden);
+  const order: TodoGroup[] = ["week", "month", "bigger"];
+  const rank = (t: TodoItem) => pos.get(t.checkId) ?? layout.order.length;
+  return items
+    .map((t, i) => ({ t: { ...t, hidden: hidden.has(t.checkId), explain: [] }, i }))
+    .sort((a, b) => order.indexOf(a.t.group) - order.indexOf(b.t.group) || rank(a.t) - rank(b.t) || a.i - b.i)
+    .map((x) => x.t);
+}
+
+/** Explain each jargon term once, on the first shown tip (in display order) that uses it. */
+export function withGlossary(items: TodoItem[]): TodoItem[] {
   const explained = new Set<string>();
   for (const item of items) {
+    item.explain = [];
+    if (item.hidden) continue;
     const text = `${item.title} ${item.why} ${item.change}`;
     for (const g of GLOSSARY) {
       if (explained.has(g.entry.term) || !g.re.test(text)) continue;

@@ -44,6 +44,8 @@ Pages: `/` landing page, `/audit` the audit form, `/audits` past audits, `/audit
 
 Client PDF: `GET /api/audits/<id>/pdf` (`?view=1` opens it in the browser) draws a branded A4 report with `@react-pdf/renderer` (`src/lib/pdf/report.tsx`, colours copied from tokens.css in `src/lib/pdf/theme.ts`, brand fonts as WOFF in `assets/fonts`). It leaves out internal bits (AI cost, "add ANTHROPIC_API_KEY" notes). The report page's "Download PDF" and "Send to client" buttons are in `src/components/ReportShare.tsx`: sending opens the device's share sheet with the PDF attached, or else downloads it and opens a ready-written email (`src/lib/share.ts`). Never set `lineHeight` on a react-pdf `Page` (it hides the page numbers).
 
+To-do order: the report's "Arrange tips" button (`TodoSection` in `src/components/TodoList.tsx`) lets the owner drag tips (pointer events, so touch works; arrows for keyboard) within their own effort group and untick tips to hide them. It saves `todoLayout` (`{ order, hidden }` check ids) on the finished audit record via `PATCH /api/audits/<id>` (`saveTodoLayout` in `storage.ts`; `null` resets). `buildTodo(results, layout)` applies it, and the page and the PDF both show `visibleTodo(...)`, so the PDF follows the saved order.
+
 ## Security and legal (keep these when changing things)
 
 - `src/proxy.ts`: optional password (slows wrong guesses), cross-site request guard for API writes, Content Security Policy with a per-request nonce (the root layout reads `x-nonce` for its one inline script; any new inline script needs `nonce` too). Other headers and noindex in `next.config.ts`; `src/app/robots.ts` disallows all.

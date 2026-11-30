@@ -6,7 +6,7 @@ import { bandColour } from "@/lib/gauge";
 import type { AuditRecord } from "@/lib/schemas/audit";
 import { STATUS_LABEL, type CheckResult, type CheckStatus } from "@/lib/schemas/check";
 import { BAND_SUMMARY, formatScoreLine } from "@/lib/scoring";
-import { GROUP_LABEL, buildTodo, type TodoGroup, type TodoItem } from "@/lib/todo";
+import { GROUP_LABEL, buildTodo, visibleTodo, type TodoGroup, type TodoItem } from "@/lib/todo";
 import type { VisibilityData } from "@/lib/visibility/run";
 import { PDF_COLOURS as C } from "./theme";
 
@@ -210,14 +210,14 @@ function Summary({ audit }: { audit: AuditRecord }) {
 
 const GROUPS: TodoGroup[] = ["week", "month", "bigger"];
 
-function Todo({ items }: { items: TodoItem[] }) {
+function Todo({ items, custom }: { items: TodoItem[]; custom: boolean }) {
   let n = 0;
   return (
     <View>
       <Text style={s.h2}>Your to-do list</Text>
       <Text style={s.lead}>
         {items.length
-          ? `${items.length} fix${items.length === 1 ? "" : "es"}, technical fixes first, then by value.`
+          ? `${items.length} fix${items.length === 1 ? "" : "es"}, ${custom ? "in the order we recommend tackling them." : "technical fixes first, then by value."}`
           : "Nothing to fix among the checks that could be assessed."}
       </Text>
       {GROUPS.map((g) => {
@@ -407,7 +407,8 @@ function Disclaimer() {
 
 export function ReportDocument({ audit }: { audit: AuditRecord }) {
   const name = audit.input.companyName || audit.domain;
-  const todo = buildTodo(audit.results);
+  const todo = visibleTodo(buildTodo(audit.results, audit.todoLayout));
+  const custom = !!audit.todoLayout;
   return (
     <Document title={`GEO audit: ${name}`} author="Kwez" subject="GEO visibility audit" creator="Kwez GEO Audit" producer="Kwez GEO Audit" language="en-GB">
       <Page size="A4" style={s.page}>
@@ -418,7 +419,7 @@ export function ReportDocument({ audit }: { audit: AuditRecord }) {
       </Page>
       <Page size="A4" style={s.page}>
         <View style={s.body}>
-          <Todo items={todo} />
+          <Todo items={todo} custom={custom} />
           <View style={s.section}>
             <Visibility audit={audit} />
           </View>

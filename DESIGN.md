@@ -173,7 +173,9 @@ Reference systems from that collection are kept in `docs/design-references/`
   in the band colour, hatched when a category couldn't be assessed.
 - **To-do cards** (`TodoList.tsx`): number, title, tags (Kwez can fix this / DIY
   tweak, impact), why, "What to do", pages, then a small "Jargon" list
-  separated by a hairline.
+  separated by a hairline. "Arrange tips" swaps the cards for compact rows
+  (drag handle, number, title, impact, up/down arrows, a Show tick box) with a
+  sticky Save / Cancel / Reset bar under them.
 - **Chips**: pill, `text-xs` or `text-sm`, soft fill plus strong text.
 - **Logo** (`Brand.tsx`): `EyeMark` is the flat SVG eye; `BrandLogo` shows
   the eye alone in the header, and the lockup (a large medium-weight navy

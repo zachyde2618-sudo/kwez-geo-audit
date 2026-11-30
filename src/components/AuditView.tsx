@@ -6,13 +6,13 @@ import { auditedOn } from "@/lib/format";
 import type { AuditRecord } from "@/lib/schemas/audit";
 import type { VisibilityData } from "@/lib/visibility/run";
 import { BAND_SUMMARY, formatScoreLine } from "@/lib/scoring";
-import { buildTodo } from "@/lib/todo";
+import { buildTodo, visibleTodo, type TodoLayout } from "@/lib/todo";
 import { AuditActions } from "./AuditActions";
 import { EyeLoader } from "./Brand";
 import { CategoryBars } from "./CategoryBars";
 import { EvidenceReport } from "./EvidenceReport";
 import { ScoreGauge } from "./ScoreGauge";
-import { TodoList } from "./TodoList";
+import { TodoSection } from "./TodoList";
 
 const ACTIVE = new Set(["queued", "running"]);
 
@@ -98,7 +98,8 @@ function Ended({ audit }: { audit: AuditRecord }) {
 
 function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean }) {
   const s = audit.score!;
-  const todo = useMemo(() => buildTodo(audit.results), [audit.results]);
+  const [todoLayout, setTodoLayout] = useState<TodoLayout | null>(audit.todoLayout ?? null);
+  const todoCount = useMemo(() => visibleTodo(buildTodo(audit.results, todoLayout)).length, [audit.results, todoLayout]);
   const counts = s.categories.reduce(
     (acc, c) => ({ pass: acc.pass + c.counts.pass, partial: acc.partial + c.counts.partial, fail: acc.fail + c.counts.fail, unable: acc.unable + c.counts.unable }),
     { pass: 0, partial: 0, fail: 0, unable: 0 },
@@ -171,7 +172,7 @@ function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean 
         </div>
       </section>
 
-      <SectionNav todoCount={todo.length} />
+      <SectionNav todoCount={todoCount} />
 
       <section id="categories" aria-labelledby="categories-title" className="scroll-mt-4">
         <div className="mb-5">
@@ -183,13 +184,7 @@ function Results({ audit, favourite }: { audit: AuditRecord; favourite: boolean 
         </div>
       </section>
 
-      <section id="todo" aria-labelledby="todo-title" className="scroll-mt-4">
-        <div className="mb-5">
-          <h2 id="todo-title" className="text-2xl">Your to-do list</h2>
-          <p className="mt-2 text-sm text-ink-soft">{`${todo.length} fix${todo.length === 1 ? "" : "es"}, technical fixes first, then by value.`}</p>
-        </div>
-        <TodoList items={todo} />
-      </section>
+      <TodoSection auditId={audit.id} results={audit.results} layout={todoLayout} onLayoutSaved={setTodoLayout} />
 
       <section id="visibility" aria-labelledby="visibility-title" className="scroll-mt-4">
         <div className="mb-5">
